@@ -28,6 +28,9 @@ func TestGeometryOptimizationsPreservePixels(t *testing.T) {
 	for i, c := range gputest.ShadowCases() {
 		cases = append(cases, fixture{fmt.Sprintf("shadow/%d", i), gputest.ShadowPanelScene(c)})
 	}
+	for i, s := range gputest.ScaledShadowScenes() {
+		cases = append(cases, fixture{fmt.Sprintf("scaled-shadow/%d", i), s})
+	}
 	for _, c := range gputest.MaskedCases() {
 		cases = append(cases, fixture{"masked/" + c.Name, c.Scene})
 	}
