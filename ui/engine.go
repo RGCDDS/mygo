@@ -376,6 +376,11 @@ type engine struct {
 	// drawnMenus draws the menus of ContextMenu and Element.Menu in the
 	// window (SetMenuPresentation).
 	drawnMenus bool
+	// appMenus shows the context menus in the app's own look, where set
+	// (SetAppMenus).
+	appMenus func(AppMenu) bool
+	// keyFirst hears the keys before the focus does (OnKeyFirst).
+	keyFirst func(KeyEvent) bool
 	// menuOpen is the *menuTrigger whose drawn menu shows: a window shows
 	// one at a time. An any, so that apps without menus do not link the
 	// trigger's type through the engine's.
@@ -1554,8 +1559,9 @@ func (e *engine) handle(fn func()) {
 // to have the bindings that show it read it again. What the pointer moving or
 // the wheel had run, as a drag, has it run once as the next frame starts,
 // however many moves came since the last. Frames (OnFrame, an Animated,
-// RepaintAfter) do not run it, nor does OnPointerMove, which would each time
-// the pointer moves: a signal says what that changes. nil takes it away.
+// RepaintAfter, AnimationFrameRate) do not run it, nor does OnPointerMove,
+// which would each time the pointer moves: a signal says what that changes.
+// nil takes it away.
 func (c *Context) OnHandled(fn func()) { c.e.onHandled = fn }
 
 // tellHandled runs onHandled if handlers ran since they were n.

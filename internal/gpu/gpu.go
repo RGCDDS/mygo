@@ -1108,9 +1108,13 @@ func (s Scissor) area() int64 {
 // fragment inside it, where the shadow is multiplied by zero and the
 // pixels are the same either way. A shadow of a box that fills the window
 // would otherwise shade, with its blur, all of it, once for each layer of
-// an elevation.
+// an elevation. One an animation scales or moves is drawn around its core
+// too (addScaledShadow).
 func (b *Builder) addShadow(in Instance, op *scene.Op, sigma float32) {
 	cur := &b.stack[len(b.stack)-1]
+	if op.Transform.Set && b.addScaledShadow(in, op, sigma) {
+		return
+	}
 	if b.NoShadowSplit || op.Cast.Empty() || op.Transform.Set || cur.scissor.Empty() {
 		b.addCut(in, 0, op.Transform)
 		return
@@ -1136,6 +1140,37 @@ func (b *Builder) addShadow(in Instance, op *scene.Op, sigma float32) {
 		return
 	}
 	b.addAround(in, op.Transform, core)
+}
+
+// addScaledShadow draws the shadow of a box that its transform only moves
+// and scales evenly, as a dialog growing out of a button, around the core
+// of that box on screen, and reports whether it did: whole, the shadow of
+// a large panel cost several times more in every frame it moved than at
+// rest. Rotated, skewed or in perspective, it is drawn whole, and so are
+// those of wide colors: more batches round their float16 pixels otherwise
+// at some scales.
+func (b *Builder) addScaledShadow(in Instance, op *scene.Op, sigma float32) bool {
+	m, cur := op.Transform, &b.stack[len(b.stack)-1]
+	if b.NoShadowSplit || b.Wide || op.Cast.Empty() || cur.scissor.Empty() ||
+		m.Behind || m.Perspective() || m.B != 0 || m.C != 0 || m.A != m.D || !(m.A > 0) {
+		return false
+	}
+	radii := in.Inner
+	for i := range radii {
+		radii[i] *= m.A
+	}
+	core := shadowCore(m.Bounds(op.Cast), radii, op.Continuous)
+	reach := 3*sigma + 1
+	r := m.Bounds(scene.Rect{X: op.Rect.X - reach, Y: op.Rect.Y - reach, W: op.Rect.W + 2*reach, H: op.Rect.H + 2*reach})
+	quad := Scissor{
+		Left: int32(math.Floor(float64(r.X))), Top: int32(math.Floor(float64(r.Y))),
+		Right: int32(math.Ceil(float64(r.X + r.W))), Bottom: int32(math.Ceil(float64(r.Y + r.H))),
+	}.intersect(cur.scissor)
+	if !worthSplitting(core, quad) {
+		return false
+	}
+	b.addAround(in, m, core)
+	return true
 }
 
 // addAround appends in as up to four instances around core, each with a

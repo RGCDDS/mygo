@@ -526,6 +526,31 @@ func TestShadowSplitDrawsTheSamePixels(t *testing.T) {
 	}
 }
 
+// TestScaledShadowSplitDrawsTheSamePixels is TestShadowSplitDrawsTheSamePixels
+// for shadows an animation scales or moves.
+func TestScaledShadowSplitDrawsTheSamePixels(t *testing.T) {
+	r, err := newRenderer()
+	if err != nil {
+		unavailable(t, err)
+	}
+	defer r.Release()
+	for i, s := range gputest.ScaledShadowScenes() {
+		r.b.NoShadowSplit = false
+		split, err := r.renderOffscreen(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.b.NoShadowSplit = true
+		whole, err := r.renderOffscreen(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(split, whole) {
+			t.Errorf("scene %d: the pixels differ between split and whole shadows", i)
+		}
+	}
+}
+
 // renderRaw draws s into a target of the renderer's format, BGRA8 or, when
 // wide, float16, and returns its bytes as the GPU keeps them.
 func renderRaw(t *testing.T, r *Renderer, s *scene.Scene, wide bool) (raw []byte) {

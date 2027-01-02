@@ -435,6 +435,25 @@ func ShadowCases() []ShadowCase {
 	}
 }
 
+// ScaledShadowScenes are the shadows of ShadowCases, and one of a dialog's,
+// moved and scaled as an animation does, without the panels casting them:
+// a pixel wrongly left out inside one shows.
+func ScaledShadowScenes() []*scene.Scene {
+	var scenes []*scene.Scene
+	cases := append(ShadowCases(), ShadowCase{Radius: 26, Continuous: true, Blur: []float32{44}, Spread: []float32{-12}, DY: []float32{18}})
+	for _, c := range cases {
+		for _, k := range []float32{0.36, 0.72, 0.985, 1, 1.04, 1.3} {
+			s := ShadowPanelScene(c)
+			s.Ops = s.Ops[:len(s.Ops)-1]
+			for i := range s.Ops {
+				s.Ops[i].Transform = scene.Matrix(k, 0, 0, k, 240.3-k*240, 170.65-k*170)
+			}
+			scenes = append(scenes, s)
+		}
+	}
+	return scenes
+}
+
 // RingCase is a scene of border-only fills (a transparent solid color and a
 // border), over content that shows when one of them wrongly changes a pixel.
 type RingCase struct {

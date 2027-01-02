@@ -683,6 +683,44 @@ func TestShadowSplitShrinksTheShaded(t *testing.T) {
 	}
 }
 
+// TestScaledShadowSplitShrinksTheShaded checks that the shadows an animation
+// scales or moves are drawn around their casters as those at rest are, but
+// for wide colors.
+func TestScaledShadowSplitShrinksTheShaded(t *testing.T) {
+	split := 0
+	for i, s := range gputest.ScaledShadowScenes() {
+		var around, whole, wide Builder
+		whole.NoShadowSplit, wide.Wide = true, true
+		around.Build(s, nil)
+		whole.Build(s, nil)
+		wide.Build(s, nil)
+		aa, an := shadowFragments(&around)
+		wa, wn := shadowFragments(&whole)
+		if an > wn {
+			split++
+			if aa >= wa {
+				t.Errorf("scene %d: %d px in %d instances, whole %d px in %d", i, aa, an, wa, wn)
+			}
+		}
+		if _, n := shadowFragments(&wide); n != wn {
+			t.Errorf("scene %d: %d instances in wide colors, whole %d", i, n, wn)
+		}
+	}
+	if n := len(gputest.ScaledShadowScenes()); split < n/2 { // small ones, and those nearly all corner, stay whole
+		t.Errorf("%d of %d scaled shadows are drawn around their casters", split, n)
+	}
+	// Turned, a shadow is drawn whole.
+	s := gputest.ShadowPanelScene(gputest.ShadowCases()[0])
+	for i := range s.Ops {
+		s.Ops[i].Transform = scene.Rotation(3)
+	}
+	var b Builder
+	b.Build(s, nil)
+	if _, n := shadowFragments(&b); n != len(gputest.ShadowCases()[0].Blur) {
+		t.Errorf("turned: %d instances", n)
+	}
+}
+
 // TestCullLeavesOutCoveredOps checks how many ops the builder leaves out of
 // scenes where opaque fills cover others, and that it leaves none out when
 // told not to.
